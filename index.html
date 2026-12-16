@@ -85,6 +85,15 @@ main h3{font-size:24px;margin:28px 0 12px}
 .opt[aria-pressed=true] b::after{content:"  ✓ choisie";font-size:15px;color:var(--cor)}
 .warn{color:var(--cor);font-weight:800;margin:8px 0 0}
 .b4{background:var(--ind);color:#fff}
+.navr{display:flex;gap:8px}
+.dlbox{display:grid;gap:8px;margin:6px 0 0}
+.dlrow{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14.5px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dlrow .btn{display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:8px 14px;font-size:14px;overflow-wrap:anywhere}
+details.paste{margin-top:14px;background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:10px 14px}
+details.paste summary{cursor:pointer;font-weight:800;font-size:15px}
+details.paste textarea{width:100%;min-height:80px;margin-top:8px;font-size:14px;padding:8px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)}
+.framenote a{font-weight:800}
+@media(max-width:600px){.nav .btn{padding:10px 10px;font-size:14px;min-height:46px}.navr{gap:6px}.nav div{gap:6px}}
 .gens{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
 .gen{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px}
 .gen b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;font-weight:600}
@@ -164,7 +173,7 @@ main h3{font-size:24px;margin:28px 0 12px}
 .status{margin-top:10px;font-weight:700}
 @media(max-width:600px){.cell{flex-basis:62px;font-size:10.5px}.nav small{display:none}.hlogo{width:42px;height:58px}}
 </style>
-<div class="nav"><div><button class="btn b2" id="prev">← Retour</button><small id="navinfo"></small><button class="btn b1" id="next">Case suivante →</button></div></div>
+<div class="nav"><div><button class="btn b2" id="prev">← Retour</button><small id="navinfo"></small><span class="navr"><button class="btn b3" id="savebtn" title="Télécharger un fichier de sauvegarde (réponses et photos)">Sauvegarder</button><button class="btn b1" id="next">Case suivante →</button></span></div></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="loadfile" accept=".json,application/json" hidden>
 
@@ -527,7 +536,7 @@ function homeView(){
  <p>Ce parcours t'aide à préparer la présentation de ton <b>oral 1</b> : ton entreprise, ton diagnostic de la relation client et <b>tes 2 propositions d'actions</b>. La commission en choisira une, que tu réaliseras pendant ta PFMP 6.</p>
  <p>À la fin, ta <b>présentation PowerPoint</b> et ton <b>mémo d'oral</b> se créent tout seuls avec tes réponses et tes photos.</p>
  <p class="who">${esc(LYCEE)}, ${esc(VILLE)} · Professeur : ${esc(PROF)}</p>
- <div class="row"><button class="btn b2" data-load="1">Charger une sauvegarde</button></div></div>
+ <div class="row"><button class="btn b2" data-load="1">Charger une sauvegarde</button></div>${pasteBlock()}</div>
 
  <h3>Mode opératoire</h3>
  <ol class="steps">
@@ -582,8 +591,10 @@ function finalView(){
   <div class="gen"><b>2. Mon mémo d'oral (Word)</b><p>Ta fiche pour présenter sans lire : pour chaque diapo, son numéro, son temps, ta phrase de départ et tes idées fortes.</p><button class="btn b4 big" id="memo">Générer mon mémo d'oral</button></div>
  </div>
  <p class="status" id="status" role="status"></p>
+ <div id="dlbox" class="dlbox" aria-live="polite"></div>
  <div class="coach" style="margin-top:16px">${coachIcon}<div><b>Et après ?</b> Ouvre ton PowerPoint, relis chaque diapo et corrige l'orthographe. Imprime ton mémo, surligne tes mots-clés, puis entraîne-toi à présenter en 10 minutes, montre en main, sans lire.</div></div>
- <div class="tools"><button class="btn b3" id="dl">Télécharger ma sauvegarde</button><button class="btn b2" data-load="1">Charger une sauvegarde</button><button class="btn b2" id="reset">Tout effacer</button></div>`;
+ <div class="tools"><button class="btn b3" id="dl">Télécharger ma sauvegarde</button><button class="btn b2" data-load="1">Charger une sauvegarde</button><button class="btn b2" id="reset">Tout effacer</button></div>
+ ${pasteBlock()}`;
 }
 function render(){
  setOpt();if(cur>S.length)cur=-1;
@@ -591,9 +602,9 @@ function render(){
  const m=$("main");
  $("prev").style.visibility=cur===-1?"hidden":"visible";
  $("next").style.visibility=cur===S.length||(cur===-1&&!A.option)?"hidden":"visible";
- if(cur===-1){m.innerHTML=homeView();$("next").textContent="Commencer →";$("navinfo").textContent="Accueil";return}
- if(cur===S.length){m.innerHTML=finalView();$("navinfo").textContent="Arrivée !";return}
- m.innerHTML=stepView();
+ if(cur===-1){m.innerHTML=frameNote()+homeView();$("next").textContent="Commencer →";$("navinfo").textContent="Accueil";return}
+ if(cur===S.length){m.innerHTML=frameNote()+finalView();$("navinfo").textContent="Arrivée !";return}
+ m.innerHTML=frameNote()+stepView();
  $("navinfo").textContent=Math.round(stepPct(cur)*100)+" % de la case remplie";
  $("next").textContent=cur===S.length-1?"Arrivée ★":"Case suivante →";
 }
@@ -608,6 +619,7 @@ document.addEventListener("input",e=>{const el=e.target;
  const k=el.dataset.k;if(!k)return;
  if(el.dataset.i!==undefined){const arr=Array.isArray(A[k])?[...A[k]]:[];arr[+el.dataset.i]=el.value;A[k]=arr}else A[k]=el.value;
  el.closest(".q")?.classList.toggle("ok",filled(A[k]));
+ if(!reminded&&Date.now()-lastSaveAt>20*60000){reminded=true;toast("Pense à cliquer sur « Sauvegarder », en bas de l'écran")}
  clearTimeout(tmr);tmr=setTimeout(()=>{save();progress();renderTrack();if(cur>=0&&cur<S.length)$("navinfo").textContent=Math.round(stepPct(cur)*100)+" % de la case remplie"},250)});
 document.addEventListener("change",async e=>{const id=e.target.dataset.addph;
  if(id&&e.target.files.length){const key=phKey(id),arr=PH[key]=(PH[key]||[]).filter(p=>p&&p.data);let n=0;
@@ -631,17 +643,51 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b
  if(d.rmph){const arr=PH[phKey(d.rmph)]||[];arr.splice(+d.i,1);phSave();keep(render);return}
  if(b.id==="memo")return generateMemo();
  if(b.id==="gen")return generate();
- if(b.id==="dl")return dlSave();
+ if(b.id==="dl"||b.id==="savebtn"){if(!A.option&&!allQs().length&&b.id==="savebtn"){toast("Rien à sauvegarder pour l'instant");return}return dlSave()}
+ if(b.id==="copysave"){const t=saveText(),ta=$("pastearea");
+  const fallback=()=>{if(ta){ta.value=t;ta.focus();ta.select();toast("Sauvegarde affichée : fais Ctrl + C pour la copier")}};
+  try{navigator.clipboard.writeText(t).then(()=>{lastSaveAt=Date.now();toast("Sauvegarde copiée : colle-la dans un mail ou un document")},fallback)}catch(e){fallback()}return}
+ if(b.id==="pasteload"){const t=clean(($("pastearea")||{}).value);if(!t){toast("Colle d'abord ta sauvegarde dans la zone de texte");return}loadText(t).catch(()=>toast("Ce texte n'est pas une sauvegarde valide"));return}
  if(b.id==="reset"){if(d.sure){A={};PH={};phSave();cur=-1;render();toast("Tout est effacé")}else{d.sure=1;b.textContent="Sûr ? Clique encore pour tout effacer"}return}
 });
 $("prev").onclick=()=>{if(cur>-1)goto(cur-1)};
 $("next").onclick=()=>{if(!A.option){toast("Choisis d'abord ton option A ou B");return}if(cur>=0&&cur<S.length&&stepPct(cur)===1)toast("Badge « "+S[cur].badge+" » gagné !");if(cur<S.length)goto(cur+1)};
-$("loadfile").onchange=async e=>{try{const t=await e.target.files[0].text();const o=JSON.parse(t);if(typeof o!=="object"||!o)throw 0;if(o.answers){A=o.answers||{};PH=o.photos||{};await phSave()}else A=o;goto(-1);toast("Sauvegarde chargée")}catch(err){toast("Ce fichier n'est pas une sauvegarde valide")}e.target.value=""};
+$("loadfile").onchange=async e=>{try{await loadText(await e.target.files[0].text())}catch(err){toast("Ce fichier n'est pas une sauvegarde valide")}e.target.value=""};
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),2400)}
 function shrink(file,png,m=900,qual=.86){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext("2d");if(!png){x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height)}x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL(png?"image/png":"image/jpeg",qual))};im.src=r.result};r.readAsDataURL(file)})}
 const fname=ext=>(["E33_Situation1",A.option?"option"+A.option:"",clean(A.nom),clean(A.prenom)].filter(Boolean).join("_")).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_")+ext;
-function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-function dlSave(){download(new Blob([JSON.stringify({version:2,answers:A,photos:PH})],{type:"application/json"}),fname("_sauvegarde.json"));toast("Sauvegarde téléchargée (réponses et photos)")}
+/* Téléchargement robuste (Windows, fenêtre « Enregistrer sous », antivirus) : le lien reste valable longtemps */
+const MIME={pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",json:"application/json"};
+const lastUrl={};
+function download(blob,name,kind){
+ const typed=blob.type&&blob.type!=="application/octet-stream"?blob:new Blob([blob],{type:MIME[kind]||"application/octet-stream"});
+ try{if(navigator.msSaveOrOpenBlob){navigator.msSaveOrOpenBlob(typed,name);return null}}catch(e){}
+ if(lastUrl[kind]){const old=lastUrl[kind];setTimeout(()=>{try{URL.revokeObjectURL(old)}catch(e){}},600000)}
+ const url=URL.createObjectURL(typed);lastUrl[kind]=url;
+ const a=document.createElement("a");a.href=url;a.download=name;a.rel="noopener";a.style.display="none";document.body.appendChild(a);
+ try{a.click()}catch(e){}
+ setTimeout(()=>a.remove(),2000);return url}
+/* Retire les dossiers vides du fichier (meilleure compatibilité OneDrive, Office en ligne, Teams) */
+async function cleanZip(blob,kind){try{if(typeof JSZip==="undefined")return blob;const z=await JSZip.loadAsync(blob),out=new JSZip();
+ const names=Object.keys(z.files).filter(n=>!z.files[n].dir).sort((a,b)=>(a==="[Content_Types].xml"?-1:b==="[Content_Types].xml"?1:0));
+ for(const n of names)out.file(n,await z.files[n].async("uint8array"),{createFolders:false});
+ return await out.generateAsync({type:"blob",mimeType:MIME[kind],compression:"DEFLATE"})}catch(e){return blob}}
+/* Lien de secours toujours visible : un vrai clic de l'élève relance le téléchargement */
+function showLink(url,name,label){const box=$("dlbox");if(!box||!url)return;
+ let row=box.querySelector(`[data-kind="${label}"]`);if(!row){row=document.createElement("div");row.className="dlrow";row.dataset.kind=label;box.appendChild(row)}
+ row.textContent="";const p=document.createElement("span");p.textContent=label+" prêt. Le téléchargement n'a pas démarré ou le fichier ne s'ouvre pas ? ";
+ const a=document.createElement("a");a.href=url;a.download=name;a.className="btn b3";a.textContent="Télécharger à nouveau : "+name;row.append(p,a)}
+let lastSaveAt=Date.now(),reminded=false;
+function saveText(){return JSON.stringify({version:2,answers:A,photos:PH})}
+function dlSave(){const name=fname("_sauvegarde.json"),url=download(new Blob([saveText()],{type:MIME.json}),name,"json");lastSaveAt=Date.now();reminded=false;showLink(url,name,"Sauvegarde");toast("Sauvegarde téléchargée : garde ce fichier (clé USB, ENT, mail)")}
+async function loadText(t){const o=JSON.parse(t);if(typeof o!=="object"||!o)throw 0;if(o.answers){A=o.answers||{};PH=o.photos||{};await phSave()}else A=o;save();goto(-1);toast("Sauvegarde chargée")}
+function pasteBlock(){return `<details class="paste"><summary>Le téléchargement ne marche pas ? Copier / coller ma sauvegarde</summary>
+ <p class="h">Solution de secours : copie ta sauvegarde, colle-la dans un mail ou un document, puis colle-la ici sur l'autre ordinateur.</p>
+ <div class="row"><button type="button" class="btn b2" id="copysave">Copier ma sauvegarde</button></div>
+ <textarea id="pastearea" placeholder="Colle ici une sauvegarde copiée (elle commence par {&quot;version&quot;…)" aria-label="Sauvegarde copiée"></textarea>
+ <div class="row"><button type="button" class="btn b2" id="pasteload">Charger ce texte</button></div></details>`}
+const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+function frameNote(){return framed?`<div class="miss framenote"><b>Tu utilises la mission dans une fenêtre intégrée</b> (Digipad, ENT…). Les téléchargements peuvent y être bloqués. <b>Avant de changer de fenêtre, copie ta sauvegarde</b> (case Arrivée, « Copier / coller ma sauvegarde »), puis <a href="${esc(location.href)}" target="_blank" rel="noopener">ouvre la mission dans un nouvel onglet</a> et colle-la.</div>`:""}
 
 /* ================= PLAN DU POWERPOINT (seulement ce qui est rempli) ================= */
 const val=k=>{let v=A[k];if(Array.isArray(v))v=v.map(clean).filter(Boolean).join(", ");const o=clean(A[k+"_autre"]);v=clean(v);if(o)v=v?v+", "+o:o;return v};
@@ -841,7 +887,8 @@ async function generate(){
   }
  }
  const name=fname(".pptx");
- try{await p.writeFile({fileName:name})}catch(e1){const blob=await p.write({outputType:"blob"});download(blob,name)}
+ let blob=await p.write({outputType:"blob"});blob=await cleanZip(blob,"pptx");
+ const url=download(blob,name,"pptx");showLink(url,name,"PowerPoint");
  st.textContent="C'est fait ! Ton fichier « "+name+" » (style "+th.name+") est dans tes téléchargements.";
  toast("PowerPoint créé !");
  }catch(err){console.error(err);st.textContent="Oups, la création a échoué : "+err.message}
@@ -960,7 +1007,8 @@ async function generateMemo(){
   sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:850,bottom:850,left:850,right:850}}},
    footers:{default:new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[T("Mémo d'oral E33"+(who?" · "+who:"")+" · page ",{size:16,color:MU}),new TextRun({children:[PageNumber.CURRENT],size:16,color:MU,font:"Arial"}),T(" / ",{size:16,color:MU}),new TextRun({children:[PageNumber.TOTAL_PAGES],size:16,color:MU,font:"Arial"})]})]})},
    children:kids}]});
- const blob=await Packer.toBlob(doc),name=fname("_memo_oral.docx");download(blob,name);
+ let blob=await Packer.toBlob(doc);const name=fname("_memo_oral.docx");blob=await cleanZip(blob,"docx");
+ const url=download(blob,name,"docx");showLink(url,name,"Mémo d'oral");
  st.textContent="C'est fait ! Ton mémo « "+name+" » est dans tes téléchargements. Il reprend tes "+N+" diapos dans le même ordre et avec les mêmes numéros.";
  toast("Mémo d'oral créé !");
  }catch(err){console.error(err);st.textContent="Oups, la création du mémo a échoué : "+err.message}
